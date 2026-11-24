@@ -1,4 +1,4 @@
-import type { INotificador, Notificacao } from '#application/ports/out/notificador.js';
+import type { INotificador, Notificacao } from '../../../ports/out/notificador.js';
 
 /** Adaptador simulado: não envia e-mail de verdade. */
 export class ConsoleNotificador implements INotificador {

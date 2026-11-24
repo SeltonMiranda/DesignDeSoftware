@@ -60,7 +60,7 @@ A solução combina quatro estilos. Cada um aparece em pontos concretos do códi
 
 | Estilo | Como aparece na solução |
 |:-|:-|
-| **Cliente-servidor** | O servidor (`server/`) expõe uma API REST em JSON, sem estado e sem sessão. O cliente (React + Vite, em `client/`, que só lista e consulta encomendas por enquanto) e ferramentas como Bruno ou `curl` falam com ele apenas por HTTP. Nenhuma regra de negócio fica no cliente. |
+| **Cliente-servidor** | O servidor (`server/`) expõe uma API REST em JSON, sem estado e sem sessão. O cliente (React + Vite, em `client/`, que lista, consulta e cadastra encomendas) e ferramentas como Bruno ou `curl` falam com ele apenas por HTTP. Nenhuma regra de negócio fica no cliente. |
 | **Monólito** | Um único artefato implantável (uma imagem Docker, `server/Dockerfile`) e um único banco PostgreSQL (ADR-0001). Os casos de uso chamam uns aos outros e ao banco dentro do mesmo processo, sem rede entre módulos. Por ser sem estado, pode ser replicado atrás de um balanceador. |
 | **Arquitetura hexagonal (portas e adaptadores), organizada em três camadas** | `domain` (regras), `application` (casos de uso e portas) e `infra` (adaptadores e montagem). A dependência aponta sempre para o domínio: `infra → application → domain`. A direção é imposta por convenção e revisão de código, não pelo compilador (ver ADR-0002). |
 | **Controller fino na apresentação (não é MVC completo)** | A camada de apresentação é o adaptador HTTP: `PackageController` e `LocalController` recebem a requisição, chamam uma porta de entrada e traduzem o resultado ou o erro em status HTTP. Não há *view* no servidor, pois a representação é o JSON e a interface é do cliente React. O *model* é o domínio, que não conhece HTTP. |
@@ -150,6 +150,8 @@ PostgreSQL acessado por TypeORM. As entidades de persistência são distintas da
 ## Documentação da API
 
 Base: `http://localhost:${SERVER_PORT}` (padrão 3000). Corpo e respostas em `application/json`.
+
+A mesma documentação, interativa (Swagger UI), está em `GET /docs`; a especificação OpenAPI em JSON está em `GET /openapi.json`. Ela é mantida à mão em `src/infra/adapters/in/http/openapi.ts` e deve ser atualizada junto com esta seção.
 
 ### `GET /`
 Verificação de funcionamento. Resposta `200`: `{ "message": "Sistema de entregas internas — UFPR" }`.

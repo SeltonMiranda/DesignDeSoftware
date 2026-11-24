@@ -64,11 +64,12 @@ npm start
 A partir da **raiz do projeto**:
 
 ```bash
-docker compose up --build        # banco + servidor, em primeiro plano
+docker compose up --build        # banco + servidor + front-end, em primeiro plano
 docker compose up --build -d     # em segundo plano
 ```
 
-- Servidor: `http://localhost:${SERVER_PORT}`.
+- Front-end: `http://localhost:${CLIENT_PORT}` (padrão 8080). É servido por nginx, que repassa `/api/...` ao servidor dentro da rede do compose.
+- Servidor: `http://localhost:${SERVER_PORT}`; documentação Swagger em `http://localhost:${SERVER_PORT}/docs`.
 - Banco: `127.0.0.1:${DB_PORT}` (padrão 5432). Os dados ficam no volume `pgdata`.
 - O servidor só inicia depois que o banco passa no healthcheck.
 
@@ -77,6 +78,7 @@ Comandos úteis:
 ```bash
 docker compose logs -f server    # logs do servidor
 docker compose build server      # rebuild só do servidor
+docker compose build client      # rebuild só do front-end
 docker compose down              # para tudo (mantém os dados)
 docker compose down -v           # para tudo E apaga o banco
 ```
@@ -85,6 +87,15 @@ docker compose down -v           # para tudo E apaga o banco
 
 ```bash
 docker build -t campus-server ./server
+```
+
+### Build só da imagem do front-end
+
+```bash
+docker build -t campus-client ./client
+```
+
+A imagem espera as variáveis `SERVER_HOST` e `SERVER_PORT` (o compose as define) para saber onde está o servidor.
 
 ## 3. Front-end (`client/`)
 
@@ -108,4 +119,4 @@ API_URL=http://localhost:4000 npm run dev
 | `npm run typecheck` | Checa os tipos |
 | `npm run build` | Checa os tipos e gera `dist/` |
 
-A tela lista as encomendas (10 por página, por prioridade e, em empate, da mais antiga para a mais recente), com filtros de prioridade, situação e período de criação. Clicar no código abre o detalhe e o histórico de movimentação. Para ter dados, cadastre encomendas conforme [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-CADASTRO.md).
+A tela lista as encomendas (10 por página, por prioridade e, em empate, da mais antiga para a mais recente), com filtros de prioridade, situação e período de criação. Clicar no código abre o detalhe e o histórico de movimentação. A aba "Nova encomenda" cadastra uma encomenda (`POST /encomendas`); os locais vêm de `GET /locais`. Para ter dados, cadastre encomendas conforme [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-CADASTRO.md).

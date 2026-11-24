@@ -85,7 +85,7 @@ Controller --> Usuario: 201 {codigoRastreio, situacao, criadoEm}
 deactivate Controller
 
 opt falha no envio
-    Service -> Log: erro("Falha ao enviar notificação…", causa)
+    Notif -> Log: erro("Falha ao enviar notificação…", causa)
 end
 
 @enduml

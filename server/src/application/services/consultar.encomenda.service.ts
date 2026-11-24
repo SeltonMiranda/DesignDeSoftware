@@ -1,5 +1,5 @@
-import type { ConsultarEncomendaUseCase } from '#application/ports/in/consultar.encomenda.use-case.js';
-import type { IPackageRepository } from '#application/ports/out/package.repository.js';
+import type { ConsultarEncomendaUseCase } from '../../ports/in/consultar.encomenda.use-case.js';
+import type { IPackageRepository } from '../../ports/out/package.repository.js';
 import type { Package } from '#domain/package.js';
 
 export class ConsultarEncomendaService implements ConsultarEncomendaUseCase {

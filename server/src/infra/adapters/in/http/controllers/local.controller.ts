@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import type { ListarLocaisUseCase } from '#application/ports/in/listar.locais.use-case.js';
+import type { ListarLocaisUseCase } from '../../../../../ports/in/listar.locais.use-case.js';
 
 export class LocalController {
     constructor(private readonly listarUseCase: ListarLocaisUseCase) {}

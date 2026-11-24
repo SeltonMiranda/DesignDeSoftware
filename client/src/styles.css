@@ -51,3 +51,17 @@ dd { margin: 0; }
 small { color: var(--suave); }
 .historico { padding-left: 20px; }
 @media (max-width: 480px) { dl { grid-template-columns: 1fr; } dt { margin-top: 6px; } }
+
+.abas { display: flex; gap: 8px; margin-top: 12px; }
+.abas button { background: transparent; color: var(--acento); }
+.abas button.ativa { background: var(--acento); color: #fff; }
+@media (prefers-color-scheme: dark) { .abas button.ativa { color: #0b1220; } }
+
+.cadastro { display: grid; gap: 16px; }
+.cadastro fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+    background: var(--card); border: 1px solid var(--linha); border-radius: 10px; padding: 16px; margin: 0; }
+.cadastro legend { padding: 0 6px; font-weight: 600; }
+.cadastro label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--suave); }
+.cadastro .larga { grid-column: 1 / -1; }
+.cadastro button[type=submit] { justify-self: start; }
+.sucesso { color: #2e7d32; margin: 0; }

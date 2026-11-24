@@ -5,8 +5,8 @@ import type {
     ListarEncomendasComando,
     ListarEncomendasUseCase,
     ResultadoListagem,
-} from '#application/ports/in/listar.encomendas.use-case.js';
-import type { FiltroEncomendas, IPackageRepository } from '#application/ports/out/package.repository.js';
+} from '../../ports/in/listar.encomendas.use-case.js';
+import type { FiltroEncomendas, IPackageRepository } from '../../ports/out/package.repository.js';
 
 export const TAMANHO_PAGINA = 10; // RN25
 

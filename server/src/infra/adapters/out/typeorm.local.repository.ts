@@ -1,6 +1,6 @@
 import type { Repository } from 'typeorm';
 import type { Local } from '#domain/local.js';
-import type { ILocalRepository } from '#application/ports/out/local.repository.js';
+import type { ILocalRepository } from '../../../ports/out/local.repository.js';
 import { LocalSchema } from '#infra/database/local.entity.js';
 import { LocalMapper } from '#infra/database/local.mapper.js';
 

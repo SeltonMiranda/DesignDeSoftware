@@ -5,13 +5,13 @@ import type {
     ResultadoCadastro,
     SolicitarEntregaComando,
     SolicitarEntregaUseCase,
-} from '#application/ports/in/solicitar.entrega.use-case.js';
-import type { IPackageRepository } from '#application/ports/out/package.repository.js';
-import type { ILocalRepository } from '#application/ports/out/local.repository.js';
-import type { INotificador } from '#application/ports/out/notificador.js';
-import type { ICodigoGerador } from '#application/ports/out/codigo.gerador.js';
-import type { IRelogio } from '#application/ports/out/relogio.js';
-import type { ILogger } from '#application/ports/out/logger.js';
+} from '../../ports/in/solicitar.entrega.use-case.js';
+import type { IPackageRepository } from '../../ports/out/package.repository.js';
+import type { ILocalRepository } from '../../ports/out/local.repository.js';
+import type { INotificador } from '../../ports/out/notificador.js';
+import type { ICodigoGerador } from '../../ports/out/codigo.gerador.js';
+import type { IRelogio } from '../../ports/out/relogio.js';
+import type { ILogger } from '../../ports/out/logger.js';
 
 /** Cadastro de encomenda (RF01). Depende apenas do domínio e de portas de saída. */
 export class SolicitarEntregaService implements SolicitarEntregaUseCase {

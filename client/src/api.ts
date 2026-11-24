@@ -83,3 +83,44 @@ export function listarEncomendas(filtros: Filtros, pagina: number): Promise<Pagi
 export function consultarEncomenda(codigo: string): Promise<DetalheEncomenda> {
     return pedir<DetalheEncomenda>(`/encomendas/${encodeURIComponent(codigo)}`);
 }
+
+export interface NovaEncomenda {
+    nomeRemetente: string;
+    localRemetenteId: number;
+    nomeDestinatario: string;
+    localDestinatarioId: number;
+    emailDestinatario: string;
+    pesoKg: number;
+    conteudo: 'documento' | 'volume';
+    prioridade: Prioridade;
+    descricao?: string;
+}
+
+export interface EncomendaCadastrada {
+    codigoRastreio: string;
+    situacao: Situacao;
+    criadoEm: string;
+}
+
+export function listarLocais(): Promise<Local[]> {
+    return pedir<Local[]>('/locais');
+}
+
+export async function cadastrarEncomenda(dados: NovaEncomenda): Promise<EncomendaCadastrada> {
+    let resposta: Response;
+    try {
+        resposta = await fetch(`${BASE}/encomendas`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dados),
+        });
+    } catch {
+        throw new Error('Não foi possível falar com o servidor.');
+    }
+    const corpo: unknown = await resposta.json().catch(() => null);
+    if (!resposta.ok) {
+        const msg = (corpo as { erro?: string } | null)?.erro;
+        throw new Error(msg ?? `Erro ${resposta.status} ao cadastrar a encomenda.`);
+    }
+    return corpo as EncomendaCadastrada;
+}

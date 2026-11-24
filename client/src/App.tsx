@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { consultarEncomenda, listarEncomendas } from './api';
 import type { DetalheEncomenda, Filtros, Pagina } from './api';
+import { Cadastro } from './Cadastro';
 import { PRIORIDADES, SITUACOES, formatarData } from './rotulos';
 
 const SEM_FILTROS: Filtros = { prioridade: '', situacao: '', dataInicio: '', dataFim: '' };
@@ -14,6 +15,7 @@ export function App() {
     const [erro, setErro] = useState<string | null>(null);
     const [carregando, setCarregando] = useState(false);
     const [aberto, setAberto] = useState<string | null>(null);
+    const [aba, setAba] = useState<'lista' | 'nova'>('lista');
 
     const carregar = useCallback(async () => {
         setCarregando(true);
@@ -51,7 +53,14 @@ export function App() {
             <header>
                 <h1>Entregas internas</h1>
                 <p>Encomendas ordenadas por prioridade e, em empate, da mais antiga para a mais recente.</p>
+                <nav className="abas" aria-label="Seções">
+                    <button className={aba === 'lista' ? 'ativa' : ''} onClick={() => setAba('lista')}>Encomendas</button>
+                    <button className={aba === 'nova' ? 'ativa' : ''} onClick={() => setAba('nova')}>Nova encomenda</button>
+                </nav>
             </header>
+
+            {aba === 'nova' && <Cadastro aoCadastrar={() => { setPagina(1); void carregar(); }} />}
+            {aba === 'lista' && <>
 
             <form className="filtros" onSubmit={aplicar}>
                 <label>
@@ -136,6 +145,8 @@ export function App() {
                 </>
             )}
             {!dados && !erro && carregando && <p className="resumo">Carregando…</p>}
+
+            </>}
 
             {aberto && <Detalhe codigo={aberto} aoFechar={() => setAberto(null)} />}
         </main>

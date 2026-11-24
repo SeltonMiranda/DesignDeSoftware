@@ -1,4 +1,4 @@
-import type { ILogger } from '#application/ports/out/logger.js';
+import type { ILogger } from '../../../ports/out/logger.js';
 
 export class ConsoleLogger implements ILogger {
     erro(mensagem: string, causa?: unknown): void {

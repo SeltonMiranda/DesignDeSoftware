@@ -4,7 +4,7 @@ import type {
     FiltroEncomendas,
     IPackageRepository,
     PaginaEncomendas,
-} from '#application/ports/out/package.repository.js';
+} from '../../../ports/out/package.repository.js';
 import { PackageSchema } from '#infra/database/package.entity.js';
 import { PackageMapper } from '#infra/database/package.mapper.js';
 

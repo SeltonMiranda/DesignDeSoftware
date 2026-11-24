@@ -1,9 +1,9 @@
 import type { Request, Response } from 'express';
 import type { Local } from '#domain/local.js';
 import { DadosInvalidosError } from '#domain/erros.js';
-import type { SolicitarEntregaUseCase } from '#application/ports/in/solicitar.entrega.use-case.js';
-import type { ConsultarEncomendaUseCase } from '#application/ports/in/consultar.encomenda.use-case.js';
-import type { ListarEncomendasUseCase } from '#application/ports/in/listar.encomendas.use-case.js';
+import type { SolicitarEntregaUseCase } from '../../../../../ports/in/solicitar.entrega.use-case.js';
+import type { ConsultarEncomendaUseCase } from '../../../../../ports/in/consultar.encomenda.use-case.js';
+import type { ListarEncomendasUseCase } from '../../../../../ports/in/listar.encomendas.use-case.js';
 
 export class PackageController {
     constructor(
