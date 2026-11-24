@@ -1,7 +1,7 @@
 # Alternativas e Trade-Offs
 
 ## Alternativa A: Monólito simples organizado em camadas
-Esta abordagem organiza o sistema nas em camadas lógicas (Apresentação, Serviço e Persistência, etc), onde os frameworks web e ferramentas do banco de dados ligam-se diretamente na lógica de negócio e nos modelos de dados.
+Esta abordagem organiza o sistema em camadas lógicas (Apresentação, Serviço e Persistência, etc), onde os frameworks web e ferramentas do banco de dados ligam-se diretamente na lógica de negócio e nos modelos de dados.
 
 ### Benefícios
 - Baixa complexidade inicial. A curva de aprendizado é rápida, ideal para o início rápido do desenvolvimento.

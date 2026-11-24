@@ -45,7 +45,7 @@ server/src
     ├── adapters/in/http/      controllers e rotas Express
     ├── adapters/out/          TypeORM (repositórios), relógio, gerador de código, notificador, logger
     ├── database/              entidades TypeORM, mappers (domínio ↔ tabela) e seed dos locais
-    └── main.ts, routes.ts     montagem (raiz de composição)
+    └── main.ts, adapters/in/http/routes/routes.ts   montagem (raiz de composição)
 ```
 
 Regras concretas:
@@ -55,13 +55,13 @@ Regras concretas:
 3. As **entidades do TypeORM são distintas das entidades de domínio**; um *mapper* traduz entre elas.
 4. A injeção de dependências é **manual**, em um único ponto (`routes.ts`), sem container de DI.
 5. Regras de negócio são **testadas com `node:test` e fakes em memória**, sem banco (ex.: `test/application/solicitar.entrega.service.test.ts`).
-6. Portas de saída são desenhadas por intenção e sem operação de remoção (`IPackageRepository` expõe `save`, `findById` e `findAll`), para que RNF04 não seja violado pela aplicação. Operações como `finalize` serão adicionadas quando as transições forem implementadas.
+6. Portas de saída são desenhadas por intenção e sem operação de remoção (`IPackageRepository` expõe `save`, `findById` e `listar`), para que RNF04 não seja violado pela aplicação. Operações como `finalize` serão adicionadas quando as transições forem implementadas.
 
 O caso de uso `SolicitarEntregaService` (cadastrar encomenda) é a implementação de referência desta decisão.
 
 ## 5. Consequências positivas
 
-- O domínio e os casos de uso rodam em milissegundos nos testes, sem Docker nem banco (23 testes em < 1 s atualmente).
+- O domínio e os casos de uso rodam em milissegundos nos testes, sem Docker nem banco (35 testes em ~1 s atualmente).
 - Trocar PostgreSQL/TypeORM ou o canal de e-mail exige um adaptador novo e uma linha na montagem; domínio e casos de uso permanecem intactos (RNF02).
 - Estrutura previsível: quem entra na equipe sabe onde cada coisa fica; revisões de código têm um critério objetivo (quem importa quem).
 - Controllers finos: protocolo HTTP e regras de negócio não se misturam; um segundo canal de entrada (CLI, fila) reutilizaria os mesmos casos de uso.

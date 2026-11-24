@@ -60,7 +60,7 @@ A solução combina quatro estilos. Cada um aparece em pontos concretos do códi
 
 | Estilo | Como aparece na solução |
 |:-|:-|
-| **Cliente-servidor** | O servidor (`server/`) expõe uma API REST em JSON, sem estado e sem sessão. O cliente (React, previsto em `client/`) e ferramentas como Bruno ou `curl` falam com ele apenas por HTTP. Nenhuma regra de negócio fica no cliente. |
+| **Cliente-servidor** | O servidor (`server/`) expõe uma API REST em JSON, sem estado e sem sessão. O cliente (React + Vite, em `client/`, que só lista e consulta encomendas por enquanto) e ferramentas como Bruno ou `curl` falam com ele apenas por HTTP. Nenhuma regra de negócio fica no cliente. |
 | **Monólito** | Um único artefato implantável (uma imagem Docker, `server/Dockerfile`) e um único banco PostgreSQL (ADR-0001). Os casos de uso chamam uns aos outros e ao banco dentro do mesmo processo, sem rede entre módulos. Por ser sem estado, pode ser replicado atrás de um balanceador. |
 | **Arquitetura hexagonal (portas e adaptadores), organizada em três camadas** | `domain` (regras), `application` (casos de uso e portas) e `infra` (adaptadores e montagem). A dependência aponta sempre para o domínio: `infra → application → domain`. A direção é imposta por convenção e revisão de código, não pelo compilador (ver ADR-0002). |
 | **Controller fino na apresentação (não é MVC completo)** | A camada de apresentação é o adaptador HTTP: `PackageController` e `LocalController` recebem a requisição, chamam uma porta de entrada e traduzem o resultado ou o erro em status HTTP. Não há *view* no servidor, pois a representação é o JSON e a interface é do cliente React. O *model* é o domínio, que não conhece HTTP. |
@@ -72,7 +72,7 @@ A arquitetura é um **monólito organizado internamente por portas e adaptadores
 | Componente | Localização | Responsabilidade |
 |:-|:-|:-|
 | Entidades e regras de domínio | `domain/` | `Package`, `Volume`, `Local` e erros de domínio. Validam dados e protegem as invariantes (RN01–RN04, RN06, RN15). |
-| Portas de entrada | `application/ports/in/` | Contratos do que o sistema oferece: `SolicitarEntregaUseCase`, `ConsultarEncomendaUseCase`, `ListarLocaisUseCase`. |
+| Portas de entrada | `application/ports/in/` | Contratos do que o sistema oferece: `SolicitarEntregaUseCase`, `ConsultarEncomendaUseCase`, `ListarEncomendasUseCase`, `ListarLocaisUseCase`. |
 | Casos de uso | `application/services/` | Orquestram uma operação: buscam locais, criam a encomenda, gravam e disparam a notificação. Não conhecem HTTP nem banco. |
 | Portas de saída | `application/ports/out/` | Contratos do que o núcleo precisa do mundo externo: repositórios, notificador, gerador de código, relógio e logger. |
 | Adaptadores de entrada | `infra/adapters/in/http/` | Controllers Express e rotas. Traduzem HTTP em chamadas às portas de entrada e erros de domínio em status HTTP. |
@@ -101,8 +101,9 @@ O diagrama de pacotes está em [`diagramas/pacotes.puml`](diagramas/pacotes.puml
 |:-|:-|:-|:-|
 | `SolicitarEntregaUseCase` | entrada | `execute(comando): ResultadoCadastro` | `SolicitarEntregaService` |
 | `ConsultarEncomendaUseCase` | entrada | `execute(codigo): Package \| null` | `ConsultarEncomendaService` |
+| `ListarEncomendasUseCase` | entrada | `execute(comando): ResultadoListagem` | `ListarEncomendasService` |
 | `ListarLocaisUseCase` | entrada | `execute(): Local[]` | `ListarLocaisService` |
-| `IPackageRepository` | saída | `save`, `findById`, `findAll` | `TypeOrmPackageRepository` |
+| `IPackageRepository` | saída | `save`, `findById`, `listar(filtro, pagina, tamanho)` | `TypeOrmPackageRepository` |
 | `ILocalRepository` | saída | `findById`, `findAll` | `TypeOrmLocalRepository` |
 | `INotificador` | saída | `notificar(notificacao)` | `ConsoleNotificador` (imprime no terminal) |
 | `ICodigoGerador` | saída | `gerar()` | `UuidCodigoGerador` (formato `POL-XXXXXXXXXXXX`) |
@@ -191,6 +192,24 @@ Exemplo:
 | `400` | dado inválido, id de local inválido ou inexistente, origem igual ao destino | `{ "erro": "mensagem" }` |
 | `500` | falha inesperada (ex.: banco indisponível) | `{ "erro": "Não foi possível cadastrar a encomenda." }` |
 
+### `GET /encomendas` (RF05, RF06)
+Lista as encomendas, paginadas (10 por página, RN25), ordenadas por prioridade (alta > média > baixa) e, em empate, da mais antiga para a mais recente (RN06, RN07). Todos os parâmetros são opcionais e combináveis (RN24); texto vazio equivale a parâmetro ausente.
+
+| Parâmetro | Valores | Regra |
+|:-|:-|:-|
+| `prioridade` | `baixa` \| `media` \| `alta` | filtra por prioridade |
+| `situacao` | `AGUARDANDO_COLETA` \| `EM_TRANSITO` \| `ENTREGUE` \| `CANCELADA` | filtra por situação |
+| `dataInicio`, `dataFim` | `AAAA-MM-DD` | intervalo inclusivo sobre a data de criação, no fuso UTC−03:00; início não pode ser posterior ao fim (RN23) |
+| `pagina` | inteiro ≥ 1 | padrão 1 |
+
+Exemplo: `GET /encomendas?prioridade=alta&situacao=AGUARDANDO_COLETA&pagina=2`
+
+| Status | Quando | Corpo |
+|:-:|:-|:-|
+| `200` | listagem feita (inclusive vazia, com `itens: []`) | `{ "itens": [ { "codigoRastreio", "situacao", "prioridade", "nomeRemetente", "nomeDestinatario", "criadoEm", "atualizadoEm" } ], "pagina": 1, "tamanhoPagina": 10, "total": 13, "totalPaginas": 2 }` |
+| `400` | prioridade, situação, data ou página inválida; início posterior ao fim | `{ "erro": "mensagem" }` |
+| `500` | falha inesperada | `{ "erro": "Não foi possível listar as encomendas." }` |
+
 ### `GET /encomendas/:codigo` (RF02, RF03)
 Consulta por código de rastreio.
 
@@ -200,7 +219,7 @@ Consulta por código de rastreio.
 | `404` | código inexistente | `{ "erro": "Encomenda não encontrada." }` |
 | `500` | falha inesperada | `{ "erro": "Não foi possível consultar a encomenda." }` |
 
-Exemplos prontos para `curl` estão em [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-CADASTRO.md). Atualização de situação, edição, cancelamento, listagem com filtros e auditoria (RF04–RF09) ainda não estão implementadas.
+Exemplos prontos para `curl` estão em [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-CADASTRO.md). Atualização de situação, edição, cancelamento e auditoria (RF04, RF07, RF08, RF09) ainda não estão implementadas; a notificação por e-mail (RF10) só ocorre no cadastro, e de forma simulada.
 
 # Modelo de domínio e responsabilidades
 
@@ -226,6 +245,7 @@ Exemplos prontos para `curl` estão em [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-C
 | `Local` | Garantir id positivo e campus, prédio e sala preenchidos. | Saber onde os locais estão armazenados. |
 | `SolicitarEntregaService` | Orquestrar o cadastro: obter os dois locais, obter código e instante pelas portas, chamar `Package.cadastrar`, gravar e disparar a notificação após a gravação sem propagar falhas. | Regras de validação da encomenda; HTTP; SQL. |
 | `ConsultarEncomendaService` | Normalizar o código e buscar a encomenda. | Montar a resposta JSON. |
+| `ListarEncomendasService` | Validar prioridade, situação, datas e página; converter datas para o fuso do campus; pedir ao repositório a página filtrada e calcular o total de páginas. | Montar o JSON; escrever SQL. |
 | `ListarLocaisService` | Listar os locais. | — |
 | `PackageController`, `LocalController` | Traduzir HTTP em chamada ao caso de uso e o resultado ou erro em status e JSON. | Regras de negócio. |
 | `TypeOrm*Repository`, mappers, schemas | Persistir e reconstruir entidades de domínio. | Decidir regras. |
@@ -251,7 +271,7 @@ Exemplos prontos para `curl` estão em [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-C
 |:-|:-|:-|:-|
 | `domain/` | Alta | Muito baixo: só `Package → Volume, Local, erros` | Testável sem banco nem framework (RNF03). |
 | `SolicitarEntregaService` | Alta (um caso de uso) | **Moderado**: 6 dependências, todas por interface | O número de dependências é o ponto mais alto de acoplamento do núcleo. Como todas são abstratas, trocar qualquer uma não afeta o serviço. |
-| `ConsultarEncomendaService`, `ListarLocaisService` | Alta | Baixo (1 dependência) | — |
+| `ConsultarEncomendaService`, `ListarEncomendasService`, `ListarLocaisService` | Alta | Baixo (1 dependência) | — |
 | Controllers | Alta | Baixo: dependem de uma porta e do tipo de erro | O mapeamento de `Package` para JSON está no controller. |
 | Repositórios, mappers e schemas | Alta | Alto com o TypeORM, por escolha | O acoplamento fica confinado a `infra/database` e `adapters/out`. |
 | `routes.ts` | Baixa, de propósito | Alto, de propósito | Raiz de composição: é o único lugar que conhece todos os adaptadores concretos. |
@@ -259,7 +279,7 @@ Exemplos prontos para `curl` estão em [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-C
 Pontos fracos reconhecidos:
 - `Package.cadastrar` concentra todas as validações do cadastro. Quando entrarem as transições de situação (RF04), cancelamento e edição, a classe crescerá e poderá ser dividida (por exemplo, extraindo regras de transição).
 - A lógica de disparo assíncrono da notificação está no serviço. Se mais casos de uso precisarem notificar (RF10 exige notificar a cada mudança), convém extraí-la para um colaborador reutilizável.
-- `IPackageRepository.findAll` ainda não é usado por nenhum caso de uso e existe para a futura listagem (RF05).
+- `ListarEncomendasService` valida os parâmetros da listagem (RN23–RN25) e `IPackageRepository.listar` concentra filtro, ordenação por prioridade e paginação; se a regra de ordenação crescer, avaliar um objeto de consulta no domínio.
 
 ## Princípios SOLID
 

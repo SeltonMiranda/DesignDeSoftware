@@ -2,9 +2,13 @@ import { DadosInvalidosError } from '#domain/erros.js';
 import { Local } from '#domain/local.js';
 
 /** Núcleo do domínio, sem dependência de HTTP ou banco de dados. */
-export type Prioridade = 'baixa' | 'media' | 'alta';
-export type Conteudo = 'documento' | 'volume';
-export type Situacao = 'AGUARDANDO_COLETA' | 'EM_TRANSITO' | 'ENTREGUE' | 'CANCELADA';
+export const PRIORIDADES = ['baixa', 'media', 'alta'] as const;
+export const CONTEUDOS = ['documento', 'volume'] as const;
+export const SITUACOES = ['AGUARDANDO_COLETA', 'EM_TRANSITO', 'ENTREGUE', 'CANCELADA'] as const;
+
+export type Prioridade = (typeof PRIORIDADES)[number];
+export type Conteudo = (typeof CONTEUDOS)[number];
+export type Situacao = (typeof SITUACOES)[number];
 
 export interface DadosEncomenda {
     nomeRemetente: string;

@@ -16,7 +16,7 @@ skinparam actor {
     FontColor #FFFFFF
 }
 
-object ":Solicitante" as Solicitante
+object ":Usuário" as Usuario
 object ":PackageController" as Ctrl
 object ":SolicitarEntregaService" as Service
 object ":ILocalRepository\n(TypeOrmLocalRepository)" as LocalRepo
@@ -28,7 +28,7 @@ object ":IPackageRepository\n(TypeOrmPackageRepository)" as Repo
 object ":INotificador\n(ConsoleNotificador)" as Notif
 object ":ILogger\n(ConsoleLogger)" as Log
 
-Solicitante -right-> Ctrl : 1: POST /encomendas
+Usuario -right-> Ctrl : 1: POST /encomendas
 Ctrl -right-> Service : 2: execute(comando)
 Service -down-> LocalRepo : 3: findById(localRemetenteId)\n4: findById(localDestinatarioId)
 Service -down-> Cod : 5: gerar()
@@ -39,6 +39,6 @@ Service -down-> Repo : 8: save(encomenda)
 Service -down-> Notif : 9: notificar(...) [assíncrono, sem await]
 Service ..> Log : 9.1: erro(...) [somente se falhar]
 Service ..> Ctrl : 10: ResultadoCadastro
-Ctrl ..> Solicitante : 11: 201 + código de rastreio
+Ctrl ..> Usuario : 11: 201 + código de rastreio
 
 @enduml

@@ -16,7 +16,10 @@ class RepositorioMemoria implements IPackageRepository {
     readonly salvos = new Map<string, Package>();
     async save(pack: Package): Promise<void> { this.salvos.set(pack.id, pack); }
     async findById(id: string): Promise<Package | null> { return this.salvos.get(id) ?? null; }
-    async findAll(): Promise<Package[]> { return [...this.salvos.values()]; }
+    async listar(): Promise<{ itens: Package[]; total: number }> {
+        const itens = [...this.salvos.values()];
+        return { itens, total: itens.length };
+    }
 }
 
 class LocaisMemoria implements ILocalRepository {
@@ -105,7 +108,7 @@ test('falha do banco impede envio da notificação', async () => {
     const repo: IPackageRepository = {
         save: async () => { throw new Error('Banco indisponível'); },
         findById: async () => null,
-        findAll: async () => [],
+        listar: async () => ({ itens: [], total: 0 }),
     };
     await assert.rejects(casoDeUso(repo, notif).execute(comandoValido), /Banco indisponível/);
     await proximoCiclo();

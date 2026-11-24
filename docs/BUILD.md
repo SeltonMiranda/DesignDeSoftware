@@ -1,6 +1,13 @@
-# Build e execução do `server/`
+# Build e execução
 
-Servidor TypeScript (Node 24, Express 5, TypeORM, PostgreSQL).
+- `server/`: servidor TypeScript (Node 24, Express 5, TypeORM, PostgreSQL).
+- `client/`: front-end React + Vite para visualizar as encomendas (seção 3).
+
+Antes de tudo, crie o `.env` a partir do exemplo (a partir da raiz do projeto):
+
+```bash
+cp .env.example .env
+```
 
 ## Pré-requisitos
 
@@ -12,7 +19,7 @@ Servidor TypeScript (Node 24, Express 5, TypeORM, PostgreSQL).
 
 ## 1. Desenvolvimento local 
 
-1. Suba apenas o banco com Docker (a partir da raiz do projeto):
+1. Suba apenas o banco com Docker (a partir da raiz do projeto; usa `DB_PORT` do `.env`):
    ```bash
    docker compose up -d db
    ```
@@ -32,6 +39,7 @@ Servidor TypeScript (Node 24, Express 5, TypeORM, PostgreSQL).
    ```bash
    curl http://localhost:SERVER_PORT/
    curl http://localhost:SERVER_PORT/locais
+   curl http://localhost:SERVER_PORT/encomendas
    ```
 
 ### Scripts (`package.json`)
@@ -77,3 +85,27 @@ docker compose down -v           # para tudo E apaga o banco
 
 ```bash
 docker build -t campus-server ./server
+
+## 3. Front-end (`client/`)
+
+Com o servidor rodando (seção 1 ou 2):
+
+```bash
+cd client
+npm install
+npm run dev        # http://localhost:5173
+```
+
+O front-end chama `/api/...`; em desenvolvimento o Vite repassa essas chamadas ao servidor (`http://localhost:3000` por padrão, pois o servidor não habilita CORS). Se o servidor estiver em outra porta ou endereço:
+
+```bash
+API_URL=http://localhost:4000 npm run dev
+```
+
+| Comando | O que faz |
+|---------|-----------|
+| `npm run dev` | Servidor de desenvolvimento do Vite, com recarga |
+| `npm run typecheck` | Checa os tipos |
+| `npm run build` | Checa os tipos e gera `dist/` |
+
+A tela lista as encomendas (10 por página, por prioridade e, em empate, da mais antiga para a mais recente), com filtros de prioridade, situação e período de criação. Clicar no código abre o detalhe e o histórico de movimentação. Para ter dados, cadastre encomendas conforme [`EXEMPLO-API-CADASTRO.md`](EXEMPLO-API-CADASTRO.md).

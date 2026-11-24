@@ -3,12 +3,52 @@ import type { Local } from '#domain/local.js';
 import { DadosInvalidosError } from '#domain/erros.js';
 import type { SolicitarEntregaUseCase } from '#application/ports/in/solicitar.entrega.use-case.js';
 import type { ConsultarEncomendaUseCase } from '#application/ports/in/consultar.encomenda.use-case.js';
+import type { ListarEncomendasUseCase } from '#application/ports/in/listar.encomendas.use-case.js';
 
 export class PackageController {
     constructor(
         private readonly solicitarUseCase: SolicitarEntregaUseCase,
         private readonly consultarUseCase: ConsultarEncomendaUseCase,
+        private readonly listarUseCase: ListarEncomendasUseCase,
     ) {}
+
+    /** GET /encomendas?prioridade=&situacao=&dataInicio=&dataFim=&pagina= (RF05, RF06). */
+    listar = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const q = req.query;
+            const pagina = texto(q.pagina);
+            const resultado = await this.listarUseCase.execute({
+                prioridade: texto(q.prioridade),
+                situacao: texto(q.situacao),
+                dataInicio: texto(q.dataInicio),
+                dataFim: texto(q.dataFim),
+                // Texto vazio = ausente; o que não for número vira NaN e é rejeitado pelo caso de uso.
+                pagina: pagina === undefined || pagina.trim() === '' ? undefined : Number(pagina),
+            });
+            res.json({
+                itens: resultado.itens.map((e) => ({
+                    codigoRastreio: e.id,
+                    situacao: e.situacao,
+                    prioridade: e.prioridade,
+                    nomeRemetente: e.nomeRemetente,
+                    nomeDestinatario: e.nomeDestinatario,
+                    criadoEm: e.createdAt,
+                    atualizadoEm: e.updatedAt,
+                })),
+                pagina: resultado.pagina,
+                tamanhoPagina: resultado.tamanhoPagina,
+                total: resultado.total,
+                totalPaginas: resultado.totalPaginas,
+            });
+        } catch (erro: unknown) {
+            if (erro instanceof DadosInvalidosError) {
+                res.status(400).json({ erro: erro.message });
+                return;
+            }
+            console.error('Erro ao listar encomendas:', erro);
+            res.status(500).json({ erro: 'Não foi possível listar as encomendas.' });
+        }
+    };
 
     solicitar = async (req: Request, res: Response): Promise<void> => {
         try {
@@ -52,6 +92,11 @@ export class PackageController {
             res.status(500).json({ erro: 'Não foi possível consultar a encomenda.' });
         }
     };
+}
+
+/** Parâmetro de query: só aceita texto simples (ignora arrays e objetos). */
+function texto(v: unknown): string | undefined {
+    return typeof v === 'string' ? v : undefined;
 }
 
 function apresentarLocal(l: Local) {

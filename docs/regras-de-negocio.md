@@ -4,19 +4,19 @@
 
 | ID | Regra | Requisito |
 | :-: | :- | :-: |
-| RN01 | Todos os campos do cadastro são obrigatórios: nome e local do remetente, nome e local do destinatário, peso, conteúdo e prioridade e email para notificação | RF01 |
+| RN01 | Todos os campos do cadastro são obrigatórios, exceto a descrição: nome e local do remetente, nome e local do destinatário, peso, conteúdo, prioridade e e-mail para notificação. Se a descrição for omitida, usa-se o valor do conteúdo (`documento` ou `volume`). | RF01 |
 | RN02 | O peso deve ser maior que zero e não pode passar do limite máximo (30 kg). | RF01 |
 | RN03 | O conteúdo só pode ser "documento" ou "volume". | RF01 |
 | RN04 | O local de origem deve ser diferente do local de destino. | RF01 |
 | RN05 | O código de rastreamento é gerado pelo sistema, nunca informado pelo usuário. | RF01 |
 | RN28 | Origem e destino devem ser locais previamente cadastrados (tabela `locais`: campus, prédio e sala), informados pelo id. Id inexistente é rejeitado. | RF01 |
 
-## 2. Prioridade e lista de coleta
+## 2. Prioridade e ordem da lista
 
 | ID | Regra | Requisito |
 | :-: | :- | :-: |
-| RN06 | Os valores possíveis de prioridade são baixa, média, alta. A ordem de coleta é: alta > média > baixa. | RF01, RF06 |
-| RN07 | Na lista de coleta, encomendas de mesma prioridade são atendidas da mais antiga para a mais recente. | RF06 |
+| RN06 | Os valores possíveis de prioridade são baixa, média, alta (na API: `baixa`, `media`, `alta`). A ordem da lista (e de coleta) é: alta > média > baixa. | RF01, RF05, RF06 |
+| RN07 | Na lista de encomendas, as de mesma prioridade aparecem da mais antiga para a mais recente. | RF05, RF06 |
 | RN08 | A prioridade só pode ser alterada enquanto a encomenda estiver em "Aguardando coleta". | RF09 |
 
 ## 3. Situação e transições
@@ -56,13 +56,13 @@ O **histórico de movimentação** registra somente as mudanças de situação d
 | Situação | Quando é gerado | Motivo do cancelamento |
 | :- | :- | :- |
 | `AGUARDANDO_COLETA` | Ao cadastrar a encomenda. | — |
-| `EM_TRANSITO` | Ao iniciar o transporte, após informar o responsável pela entrega. | — |
-| `ENTREGUE` | Ao concluir a entrega, após informar quem recebeu. | — |
+| `EM_TRANSITO` | Ao iniciar o transporte (transição a partir de "Aguardando coleta"). | — |
+| `ENTREGUE` | Ao concluir a entrega (transição a partir de "Em trânsito"). | — |
 | `CANCELADA` | Ao cancelar uma encomenda ainda em "Aguardando coleta". | Obrigatório: motivo informado pelo usuário. |
 
 ### 4.3. Exemplo de histórico de movimentação
 
-Encomenda `POL-7K3QX9AB`, exibida do mais recente para o mais antigo:
+Encomenda `POL-7F3A9C21B04E`, exibida do mais recente para o mais antigo:
 
 | situação | data e hora | motivo do cancelamento |
 | :- | :- | :- |
@@ -78,9 +78,9 @@ O **histórico de auditoria** guarda o resultado final de cada encomenda encerra
 | :-: | :- | :-: |
 | RN18 | O registro de auditoria é criado somente quando a encomenda passa para "Entregue" ou "Cancelada", e nunca antes. Cadastro, início do transporte e edição não criam registro de auditoria. | RF07 |
 | RN19 | Existe no máximo um registro de auditoria por encomenda, e exatamente um para cada encomenda finalizada. Ele é gravado na mesma transação da transição final e do evento de movimentação correspondente. | RF07, RNF03 |
-| RN20 | Cada registro tem exatamente os campos da seção 5.1. Os dados copiados da encomenda são os valores no momento da finalização, já incluindo eventuais edições. | RF07 |
-| RN21 | O registro de auditoria nunca é editado nem apagado. Como a encomenda finalizada não aceita mais alterações (RN12), o registro nunca fica diferente da encomenda. | RF07, RNF06 |
-| RN22 | O histórico de auditoria é consultado em uma listagem paginada (RN37), da mais recente para a mais antiga. | RF07 |
+| RN20 | Cada registro tem exatamente os campos da seção 5.1. A data de criação é copiada da encomenda e nunca muda. | RF07 |
+| RN21 | O registro de auditoria nunca é editado nem apagado. Como a encomenda finalizada não aceita mais alterações (RN10), o registro nunca fica diferente da encomenda. | RF07, RNF04 |
+| RN22 | O histórico de auditoria é consultado em uma listagem paginada (RN25), da mais recente para a mais antiga. | RF07 |
 
 ### 5.1. Campos do registro de auditoria
 
@@ -95,21 +95,21 @@ O **histórico de auditoria** guarda o resultado final de cada encomenda encerra
 
 | código | situação final | data de criação | finalização |
 | :- | :- | :- | :- |
-| `POL-7K3QX9AB` | `ENTREGUE` | 15/10/2026 09:02 | 15/10/2026 16:10 |
-| `POL-4MZ8D2KT` | `CANCELADA` | 15/10/2026 10:20 | 15/10/2026 10:45 |
+| `POL-7F3A9C21B04E` | `ENTREGUE` | 15/10/2026 09:02 | 15/10/2026 16:10 |
+| `POL-4D82A6E0C91B` | `CANCELADA` | 15/10/2026 10:20 | 15/10/2026 10:45 |
 
 
 ## 6. Consulta e listagem
 
 | ID | Regra | Requisito |
 | :-: | :- | :-: |
-| RN23 | O intervalo de datas do filtro considera as data de início e fim. As datas de início e fim são inclusivas, e a data de início não pode ser posterior à data de fim. | RF05 |
+| RN23 | O intervalo de datas do filtro considera as data de início e fim. As datas de início e fim são inclusivas, e a data de início não pode ser posterior à data de fim. Os dias são contados no fuso dos campi (UTC−03:00). Datas devem ter o formato `AAAA-MM-DD`. | RF05 |
 | RN24 | Os filtros são combináveis: todos os critérios informados precisam ser atendidos. Sem filtros, a listagem mostra todas as encomendas. | RF05 |
-| RN25 | As listagens (de encomendas e do histórico de auditoria) são paginadas, com 10 itens por página. A lista de encomendas vai da mais recente para a mais antiga. | RF05, RF07 |
+| RN25 | As listagens (de encomendas e do histórico de auditoria) são paginadas, com 10 itens por página. A lista de encomendas segue a ordem de RN06 e RN07 (prioridade e, em empate, da mais antiga para a mais recente) em todas as páginas. | RF05, RF06, RF07 |
 
 ## 7. Notificações
 
 | ID | Regra | Requisito |
 | :-: | :- | :-: |
-| RN26 | Toda mudança de situação dispara uma notificação por e-mail ao endereço informado no cadastro. | RF12 |
-| RN27 | A notificação é enviada depois da gravação. Se o envio falhar, a mudança de situação permanece. A falha de notificação nunca desfaz a atualização. | RF12, RNF01, RNF03 |
+| RN26 | Toda mudança de situação dispara uma notificação por e-mail ao endereço informado no cadastro. O cadastro conta como a primeira situação ("Aguardando coleta"). | RF10 |
+| RN27 | A notificação é enviada depois da gravação. Se o envio falhar, a mudança de situação permanece. A falha de notificação nunca desfaz a atualização. | RF10, RNF01, RNF03 |

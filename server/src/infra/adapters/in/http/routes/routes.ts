@@ -4,6 +4,7 @@ import { PackageController } from '#infra/adapters/in/http/controllers/package.c
 import { LocalController } from '#infra/adapters/in/http/controllers/local.controller.js';
 import { SolicitarEntregaService } from '#application/services/solicitar.entrega.service.js';
 import { ConsultarEncomendaService } from '#application/services/consultar.encomenda.service.js';
+import { ListarEncomendasService } from '#application/services/listar.encomendas.service.js';
 import { ListarLocaisService } from '#application/services/listar.locais.service.js';
 import { TypeOrmPackageRepository } from '#infra/adapters/out/typeorm.package.repository.js';
 import { TypeOrmLocalRepository } from '#infra/adapters/out/typeorm.local.repository.js';
@@ -32,11 +33,13 @@ const solicitarUseCase = new SolicitarEntregaService(
     new ConsoleLogger(),
 );
 const consultarUseCase = new ConsultarEncomendaService(packageRepository);
+const listarEncomendasUseCase = new ListarEncomendasService(packageRepository);
 const listarLocaisUseCase = new ListarLocaisService(localRepository);
 
-const packageController = new PackageController(solicitarUseCase, consultarUseCase);
+const packageController = new PackageController(solicitarUseCase, consultarUseCase, listarEncomendasUseCase);
 const localController = new LocalController(listarLocaisUseCase);
 
 routes.post('/encomendas', packageController.solicitar);
+routes.get('/encomendas', packageController.listar);
 routes.get('/encomendas/:codigo', packageController.consultar);
 routes.get('/locais', localController.listar);

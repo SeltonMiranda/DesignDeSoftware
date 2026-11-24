@@ -36,7 +36,7 @@ skinparam sequence {
     GroupBorderColor #777777
 }
 
-actor Solicitante
+actor "Usuário" as Usuario
 participant "controller: PackageController" as Controller
 participant "service: SolicitarEntregaService" as Service
 database "localRepo: ILocalRepository" as LocalRepo
@@ -49,7 +49,7 @@ participant "notificador: INotificador" as Notif
 participant "logger: ILogger" as Log
 
 autonumber
-Solicitante -> Controller: POST /encomendas (corpo JSON)
+Usuario -> Controller: POST /encomendas (corpo JSON)
 activate Controller
 
 Controller -> Service: execute(comando)
@@ -81,7 +81,7 @@ Service -[#AAAAAA]->> Notif: notificar({destino, codigoRastreio, situacao})\n[ap
 Service --> Controller: ResultadoCadastro
 deactivate Service
 
-Controller --> Solicitante: 201 {codigoRastreio, situacao, criadoEm}
+Controller --> Usuario: 201 {codigoRastreio, situacao, criadoEm}
 deactivate Controller
 
 opt falha no envio
@@ -119,21 +119,77 @@ skinparam sequence {
     FontColor #FFFFFF
 }
 
-actor Solicitante
+actor "Usuário" as Usuario
 participant "controller: PackageController" as Controller
 participant "service: ConsultarEncomendaService" as Service
 database "packageRepo: IPackageRepository" as Repo
 
 autonumber
-Solicitante -> Controller: GET /encomendas/:codigo
+Usuario -> Controller: GET /encomendas/:codigo
 Controller -> Service: execute(codigo)
 Service -> Repo: findById(codigo.trim())
 Repo --> Service: Package | null
 Service --> Controller: Package | null
 alt encontrada
-    Controller --> Solicitante: 200 (dados, locais, histórico do mais recente ao mais antigo)
+    Controller --> Usuario: 200 (dados, locais, histórico do mais recente ao mais antigo)
 else não encontrada
-    Controller --> Solicitante: 404 {erro}
+    Controller --> Usuario: 404 {erro}
+end
+
+@enduml
+
+@startuml
+' Diagrama de sequência — listagem de encomendas (GET /encomendas)
+
+skinparam backgroundColor #1E1E1E
+skinparam defaultFontColor #FFFFFF
+skinparam ArrowColor #AAAAAA
+skinparam shadowing false
+skinparam note {
+    BackgroundColor #3D3D3D
+    BorderColor #777777
+    FontColor #FFFFFF
+}
+skinparam participant {
+    BackgroundColor #2D2D2D
+    BorderColor #555555
+    FontColor #FFFFFF
+}
+skinparam actor {
+    BackgroundColor #2D2D2D
+    BorderColor #555555
+    FontColor #FFFFFF
+}
+skinparam database {
+    BackgroundColor #2D2D2D
+    BorderColor #555555
+    FontColor #FFFFFF
+}
+skinparam sequence {
+    LifeLineBorderColor #777777
+    LifeLineBackgroundColor #2D2D2D
+    ArrowColor #AAAAAA
+    FontColor #FFFFFF
+}
+
+actor "Usuário" as Usuario
+participant "controller: PackageController" as Controller
+participant "service: ListarEncomendasService" as Service
+database "packageRepo: IPackageRepository" as Repo
+
+autonumber
+Usuario -> Controller: GET /encomendas?prioridade&situacao&dataInicio&dataFim&pagina
+Controller -> Service: execute({prioridade, situacao, dataInicio, dataFim, pagina})
+note right of Service: valida valores, datas (AAAA-MM-DD, início ≤ fim)\ne página ≥ 1 (RN23–RN25); datas no fuso UTC−03:00
+alt parâmetros válidos
+    Service -> Repo: listar(filtro, pagina, 10)
+    note right of Repo: filtros combinados (AND);\nordem: prioridade (alta > média > baixa),\ndepois da mais antiga para a mais recente
+    Repo --> Service: {itens, total}
+    Service --> Controller: {itens, pagina, tamanhoPagina, total, totalPaginas}
+    Controller --> Usuario: 200 JSON
+else DadosInvalidosError
+    Service --> Controller: erro
+    Controller --> Usuario: 400 {erro}
 end
 
 @enduml

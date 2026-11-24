@@ -97,6 +97,9 @@ package "application.ports.in" {
   interface ConsultarEncomendaUseCase <<port in>> {
     + execute(codigo) : Package | null
   }
+  interface ListarEncomendasUseCase <<port in>> {
+    + execute(comando) : ResultadoListagem
+  }
   interface ListarLocaisUseCase <<port in>> {
     + execute() : Local[]
   }
@@ -110,6 +113,9 @@ package "application.services" {
   class ConsultarEncomendaService {
     + execute(codigo) : Package | null
   }
+  class ListarEncomendasService {
+    + execute(comando) : ResultadoListagem
+  }
   class ListarLocaisService {
     + execute() : Local[]
   }
@@ -119,7 +125,7 @@ package "application.ports.out" {
   interface IPackageRepository <<port out>> {
     + save(pack) : void
     + findById(id) : Package | null
-    + findAll() : Package[]
+    + listar(filtro, pagina, tamanho) : PaginaEncomendas
   }
   interface ILocalRepository <<port out>> {
     + findById(id) : Local | null
@@ -143,6 +149,7 @@ package "infra.adapters.in.http" {
   class PackageController {
     + solicitar(req, res)
     + consultar(req, res)
+    + listar(req, res)
   }
   class LocalController {
     + listar(req, res)
@@ -171,11 +178,13 @@ LocalNaoEncontradoError --|> DadosInvalidosError
 ' Controllers -> portas de entrada
 PackageController ..> SolicitarEntregaUseCase
 PackageController ..> ConsultarEncomendaUseCase
+PackageController ..> ListarEncomendasUseCase
 LocalController ..> ListarLocaisUseCase
 
 ' Serviços implementam as portas de entrada
 SolicitarEntregaUseCase <|.. SolicitarEntregaService
 ConsultarEncomendaUseCase <|.. ConsultarEncomendaService
+ListarEncomendasUseCase <|.. ListarEncomendasService
 ListarLocaisUseCase <|.. ListarLocaisService
 
 ' Serviços usam o domínio e as portas de saída
@@ -187,6 +196,7 @@ SolicitarEntregaService ..> ICodigoGerador
 SolicitarEntregaService ..> IRelogio
 SolicitarEntregaService ..> ILogger
 ConsultarEncomendaService ..> IPackageRepository
+ListarEncomendasService ..> IPackageRepository
 ListarLocaisService ..> ILocalRepository
 
 ' Adaptadores implementam as portas de saída

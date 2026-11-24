@@ -32,11 +32,13 @@ package "application" {
   package "ports.in" {
     interface SolicitarEntregaUseCase
     interface ConsultarEncomendaUseCase
+    interface ListarEncomendasUseCase
     interface ListarLocaisUseCase
   }
   package "services" {
     class SolicitarEntregaService
     class ConsultarEncomendaService
+    class ListarEncomendasService
     class ListarLocaisService
   }
   package "ports.out" {
